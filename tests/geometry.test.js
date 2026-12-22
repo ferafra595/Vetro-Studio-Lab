@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {defaults,normalize,geometry,panelOutline} from '../public/js/geometry.js';
+import {dxf} from '../public/js/export.js';
+test('scala regolare: quote reali e sviluppo',()=>{let s=normalize(defaults()),g=geometry(s);assert.equal(g.steps.length,10);assert.equal(g.displacement,1750);assert.equal(g.run,2800);assert.equal(g.steps.at(-1).y,1750);assert.ok(g.panels.length>0)});
+test('modifica di un gradino: quota cumulativa',()=>{let s=normalize({...defaults(),custom:true,steps:[{rise:190,tread:300,width:990}]});let g=geometry(s);assert.equal(g.displacement,1765);assert.equal(g.run,2820);assert.equal(g.steps[0].width,990);assert.equal(g.steps[1].base,190)});
+for(let layout of ['two','L','U'])test(layout+' divide le rampe e conserva le alzate',()=>{let s=normalize({...defaults(),layout,split:3}),g=geometry(s);assert.equal(g.flights.length,2);assert.equal(g.flights[0].steps.length,3);assert.equal(g.flights[1].steps.length,7);assert.equal(g.displacement,1750);assert.equal(g.decks.length,2);assert.equal(g.flights[1].y,525)});
+test('parapetto su entrambi i lati',()=>{let s=normalize({...defaults(),glass:{...defaults().glass,side:'both'}});let g=geometry(s);assert.equal(g.panels.length,6);assert.ok(g.panels.every(p=>p.w>0 && panelOutline(p).length===4))});
+test('DXF chiuso con unità in millimetri',()=>{let t=dxf(geometry(normalize(defaults())));assert.ok(t.includes('$INSUNITS\r\n70\r\n4'));assert.ok(t.includes('LWPOLYLINE'));assert.ok(t.endsWith('EOF\r\n'))});
+test('normalizzazione input non validi',()=>{let s=normalize({count:-20,rise:NaN,layout:'unknown',glass:{thickness:-1}});assert.equal(s.count,2);assert.equal(s.rise,175);assert.equal(s.layout,'straight');assert.equal(s.glass.thickness,3)});
